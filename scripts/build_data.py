@@ -461,6 +461,43 @@ for k,v in EV_RAW.items():
     a=[x.strip() for x in v.split(',')]
     # later observations win where the two passes disagree
     ev['m'][k]=[('' if a[i]=='-' else a[i]) for i in [s+EV_PER if s+EV_PER<len(a) else s for s in range(EV_PER)]]
+# ---- live schedule from MetaForge (scripts/metaforge.py keeps the last download in the cache).
+# It lists every condition hour by hour on Europe servers, from the start of today (UTC) to tomorrow evening, and the
+# cache adds the hours of the last two days. The site, the app and the bot read the schedule as a list of hours that
+# starts at t0, so the live hours are handed over exactly as they are: 'per' is simply how many hours there are.
+# (The 25-hour repeat the recorded run relied on only holds for the minor conditions, which is why times drifted.)
+# Every build fetches it again, so it never has to run past its last hour. Without a usable download the recorded
+# run above stays in use.
+def live_schedule():
+    import time
+    p=os.path.join(os.environ.get('MF_CACHE', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'mf-cache')),'events.json')
+    if not os.path.exists(p): return None
+    try: raw=json.load(open(p))
+    except Exception: return None
+    NAME={'Dam':'dam','Dam Battlegrounds':'dam','Buried City':'buried','Spaceport':'space','Blue Gate':'gate','The Blue Gate':'gate',
+          'Stella Montis':'stella','Riven Tides':'riven','Pendola Pass':'pendola'}
+    H=3600000; at={}
+    for x in (raw.get('data') or []):
+        k=NAME.get(x.get('map'))
+        if not k or not x.get('name') or not x.get('startTime') or not x.get('endTime'): continue
+        h=x['startTime']//H
+        while h*H < x['endTime']:
+            names=at.setdefault((k,h),[])
+            if x['name'] not in names: names.append(x['name'])
+            h+=1
+    if not at: return None
+    hs=[h for _,h in at]; first=min(hs); last=max(hs); now=time.time()*1000
+    if (last+1)*H < now + 6*H: return None        # it has to reach well past now, or the site would show hours it doesn't have
+    n=last-first+1
+    return {'t0':time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(first*H/1000)),'per':n,
+            'rec':time.strftime('%Y-%m-%d', time.gmtime((raw.get('cachedAt') or now)/1000)),'until':time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime((last+1)*H/1000)),
+            'patch':None,'src':'MetaForge','live':True,'m':{k:[' + '.join(at.get((k,first+i),[])) for i in range(n)] for k in EV_RAW}}
+_live=live_schedule()
+if _live:
+    ev=_live
+    print('Map conditions: live schedule from MetaForge, %d hours from %s to %s' % (ev['per'], ev['t0'], ev['until']))
+else:
+    print('Map conditions: no usable live schedule, using the recorded run from', EV_REC)
 # ---- quest rewards: item id -> quests that give it (used for blueprints and weapons)
 qr={}
 for f in sorted(os.listdir(R+'quests')) if os.path.isdir(R+'quests') else []:

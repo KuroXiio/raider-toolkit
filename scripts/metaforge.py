@@ -55,6 +55,22 @@ def fetch_quests():
 
 items = cached('items.json', fetch_items)
 mquests = cached('quests.json', fetch_quests) or []
+# the live map condition schedule (Europe servers, about 40 hours ahead); build_data.py turns it into the site's rotation
+def fetch_events():
+    """Today's download plus the hours we already had from earlier ones (kept for two days), so the schedule also
+    reaches back in time: regions that run hours behind Europe need those."""
+    new = get(API + '/arc-raiders/events-schedule')
+    rows = {(x.get('map'), x.get('name'), x.get('startTime')): x for x in (new.get('data') or [])}
+    if not rows: return None
+    try: old = json.load(open(os.path.join(CACHE, 'events.json'))).get('data') or []
+    except Exception: old = []
+    keep = time.time() * 1000 - 48 * 3600000
+    for x in old:
+        k = (x.get('map'), x.get('name'), x.get('startTime'))
+        if k not in rows and (x.get('endTime') or 0) > keep and (x.get('startTime') or 0) < min(r['startTime'] for r in new['data']): rows[k] = x
+    new['data'] = sorted(rows.values(), key=lambda x: (x['startTime'], x['map'], x['name']))
+    return new
+cached('events.json', fetch_events)
 maps = {k: cached('map_%s.json' % v, lambda v=v: get(API + '/game-map-data?tableID=arc_map_data&mapID=' + v).get('allData')) for k, v in MAPS.items()}
 if not items:
     print('MetaForge: no data, skipping'); json.dump({}, open(OUT + '/mf.json', 'w')); json.dump({}, open(OUT + '/markers.json', 'w')); sys.exit(0)

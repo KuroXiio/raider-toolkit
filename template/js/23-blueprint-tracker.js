@@ -76,7 +76,7 @@
   }
   function bpCondTxt(c, maps) {
     var f = evFind(c, maps);
-    if (!f) return '<b>' + esc(c) + '</b> <span class="dim">' + esc(t("not in the recorded rotation")) + "</span>";
+    if (!f) return '<b>' + esc(c) + '</b> <span class="dim">' + esc(t("not in the current schedule")) + "</span>";
     return "<b>" + esc(c) + "</b> " + (f.now ? '<span class="bpnow">' + esc(t("now on")) + " " + esc(MAPS[f.m].name) + "</span> · " + bpDur(f.s) + " " + esc(t("left")) : '<span class="dim">' + esc(t("next on")) + " " + esc(MAPS[f.m].name) + " " + esc(t("in")) + " " + bpDur(f.s) + "</span>");
   }
   function bpCond(c, maps) { return '<span class="bpc" data-bpc="' + esc(c) + '" data-bpm="' + esc((maps || []).join(",")) + '">' + bpCondTxt(c, maps) + "</span>"; }

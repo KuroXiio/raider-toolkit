@@ -58,7 +58,7 @@
       var ev = EVENTS.filter(function (e) { return e.n === n || (n === "ARC Frigate" && e.n === "Frigate"); })[0], maj = ev && ev.cat === "major";
       var f = evFind(n, [curMap]);
       return '<li' + (f ? "" : ' class="off"') + '><span class="mlcn"><i class="' + (maj ? "maj" : "min") + '"></i>' + esc(n) + '</span><span class="mlct" data-mlc="' + esc(n) + '"></span></li>';
-    }).join("") + '</ul><p class="dim mlcnote">' + esc(t("Times are estimated from the recorded rotation.")) + "</p>" : '<p class="dim">' + esc(t("No conditions recorded for this map.")) + "</p>");
+    }).join("") + '</ul><p class="dim mlcnote">' + esc(t(EV.live ? "Times follow the live schedule for Europe servers, updated daily. Other regions are shifted from it and can be off." : "Times are estimated from the recorded rotation.")) + "</p>" : '<p class="dim">' + esc(t("No conditions recorded for this map.")) + "</p>");
     mlCondTick();
   }
   function mlCondOrder() {
@@ -172,7 +172,7 @@
     var m = MAPS[curMap], d = MAPIMG[mapImgKey()];
     var pins = d ? keysOnImg(mapImgKey()) : [];
     var wipw = mapWip(curMap);
-    var card = '<div class="mcard"><div class="tag-k">' + esc(m.unlock) + (wipw.length ? ' <span class="wip">WIP</span>' : "") + "</div><h3>" + esc(m.name) + "</h3>" + (EV && EV.m[curMap] ? '<div class="mcev" title="Estimated from the recorded rotation, can be off"><span id="mcevt"></span><select id="evReg" aria-label="Server region">' + EVREG.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === evReg ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select></div>" : "") + (wipw.length ? '<p class="wipn">Work in progress: ' + esc(wipw.join(", ")) + ".</p>" : "") +
+    var card = '<div class="mcard"><div class="tag-k">' + esc(m.unlock) + (wipw.length ? ' <span class="wip">WIP</span>' : "") + "</div><h3>" + esc(m.name) + "</h3>" + (EV && EV.m[curMap] ? '<div class="mcev" title="From the live schedule for Europe servers, can be off"><span id="mcevt"></span><select id="evReg" aria-label="Server region">' + EVREG.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === evReg ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select></div>" : "") + (wipw.length ? '<p class="wipn">Work in progress: ' + esc(wipw.join(", ")) + ".</p>" : "") +
       (curMap === "stella" ? '<div class="mbtns">' + (curMap === "stella" ? '<button type="button" data-layer="u" aria-pressed="' + (MV.layer === "u") + '">Upper</button><button type="button" data-layer="l" aria-pressed="' + (MV.layer === "l") + '">Lower</button>' : "") +
       "" + "</div>" : "") + "</div>";
     var open = "";

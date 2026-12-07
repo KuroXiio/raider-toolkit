@@ -1,12 +1,15 @@
-  /* ---------- Map conditions (estimated from the recorded rotation) ---------- */
+  /* ---------- Map conditions: MetaForge's live schedule for Europe servers, hour by hour from EV.t0 (EV.live), fetched on
+     every build. Other regions are the same hours shifted. Without a live schedule, the recorded 25-hour run is looped. ---------- */
   var EV = DB.ev, EVREG = [["eu", "Europe", 0], ["na", "North America", 7], ["sa", "South America", 6], ["as", "Asia", -5], ["oc", "Oceania", -9]];
   var evReg = store("rt-evreg") || "eu";
   function evOff() { var r = EVREG.filter(function (x) { return x[0] === evReg; })[0]; return r ? r[2] : 0; }
   function evMod(a, n) { return ((a % n) + n) % n; }
   function evAt(m, h) {
     var c = EV && EV.m[m]; if (!c) return "";
-    var per = EV.per, parts = (c[evMod(h - evOff(), per)] || "").split(" + ").filter(function (x) { return x && x !== "Redirection"; });
-    if (m === "pendola" && (c[evMod(h, per)] || "").indexOf("Redirection") > -1) parts.push("Redirection");
+    // a live schedule is a stretch of real hours: outside it nothing is known, so nothing is shown (a page left open for days)
+    var per = EV.per, at = function (i) { return EV.live && (i < 0 || i >= per) ? "" : c[evMod(i, per)] || ""; };
+    var parts = at(h - evOff()).split(" + ").filter(function (x) { return x && x !== "Redirection"; });
+    if (m === "pendola" && at(h).indexOf("Redirection") > -1) parts.push("Redirection");
     return parts.join(" + ");
   }
   function evClock(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" : "") + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s; }

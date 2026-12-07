@@ -31,8 +31,9 @@
     var evIss = [];
     if (EV) {
       var evAge = Math.floor((Date.now() - Date.parse(EV.rec)) / 864e5);
-      if (evAge > 14) evIss.push({ n: "Recorded " + EV.rec, t: evAge + " days old. Compare a few hours with a live tracker and record a new run if they differ." });
-      if (DATA_INFO.patch !== EV.patch) evIss.push({ n: "Patch changed", t: "Recorded on patch " + EV.patch + ", the site is now on patch " + DATA_INFO.patch + ". Rotations often change with patches." });
+      if (EV.live) { if (evAge > 2 || Date.now() > Date.parse(EV.until)) evIss.push({ n: "Live schedule from " + EV.rec, t: "The schedule from MetaForge wasn't refreshed. It ends " + EV.until + ". Check that the daily build ran and that MetaForge answered." }); }
+      else if (evAge > 14) evIss.push({ n: "Recorded " + EV.rec, t: evAge + " days old. Compare a few hours with a live tracker and record a new run if they differ." });
+      if (!EV.live && DATA_INFO.patch !== EV.patch) evIss.push({ n: "Patch changed", t: "Recorded on patch " + EV.patch + ", the site is now on patch " + DATA_INFO.patch + ". Rotations often change with patches." });
     }
     var wipMaps = MAP_ORDER.filter(function (k) { return mapWip(k).length; }).map(function (k) { return { n: MAPS[k].name, t: mapWip(k).join(", ") }; });
     return { unknown: unknown, noData: noData, noIcon: noIcon, wipW: wipW, noPin: noPin, conflicts: conflicts, wipMaps: wipMaps, evIss: evIss };
@@ -62,7 +63,7 @@
       grp("Missing value or rarity", openND, fixRows, "Mostly items added in update 2.x. Enter what the game shows on the item card.") +
       grp("Unknown item references", d.unknown.length, d.unknown.map(function (u) { return row('<span class="th"><i></i></span>', pretty(u.id), "Used in: " + u.where.slice(0, 3).join(", ") + (u.where.length > 3 ? " +" + (u.where.length - 3) + " more" : "")); }).join(""), "An id is used in a recipe, cost or note but the item itself is not in the data. The name shown is a best guess from the id.") +
       grp("Weapons not in the calculator", d.wipW.length, d.wipW.map(function (w) { return row('<span class="th"><i></i></span>', w.n, "Recipe, upgrade costs and slots not published"); }).join("")) +
-      grp("Map event schedule", d.evIss.length, d.evIss.map(function (x) { return row('<span class="th"><i></i></span>', x.n, x.t); }).join(""), "The map conditions on the Maps page are estimated from a rotation recorded by hand. It is flagged here when it gets old or the patch changes.") +
+      grp("Map event schedule", d.evIss.length, d.evIss.map(function (x) { return row('<span class="th"><i></i></span>', x.n, x.t); }).join(""), "The map conditions come from MetaForge's live schedule, fetched on every build. It is flagged here when it wasn't refreshed.") +
       grp("Maps with missing parts", d.wipMaps.length, d.wipMaps.map(function (m) { return row('<span class="th"><i></i></span>', m.n, m.t); }).join("")) +
       grp("Keys without a map pin", d.noPin.length, d.noPin.map(function (k) { return row(thumb(k.id), nm(k.id), MAPS[k.m] ? MAPS[k.m].name : ""); }).join("")) +
       grp("Disputed or estimated", d.conflicts.length, d.conflicts.map(function (c) { return row('<span class="th"><i></i></span>', c.n, c.t); }).join(""), "Sources disagree, or the value is worked out rather than stated.") +

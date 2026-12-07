@@ -213,8 +213,10 @@ function itemReply(d, q) {
 function evAt(ev, m, h, off) {
   const c = ev.m[m]; if (!c) return "";
   const per = ev.per, mod = (a) => ((a % per) + per) % per;
-  const parts = (c[mod(h - off)] || "").split(" + ").filter((x) => x && x !== "Redirection");
-  if (m === "pendola" && (c[mod(h)] || "").indexOf("Redirection") > -1) parts.push("Redirection");
+  // a live schedule is a stretch of real hours: outside it nothing is known
+  const at = (i) => (ev.live && (i < 0 || i >= per) ? "" : c[mod(i)] || "");
+  const parts = at(h - off).split(" + ").filter((x) => x && x !== "Redirection");
+  if (m === "pendola" && at(h).indexOf("Redirection") > -1) parts.push("Redirection");
   return parts.join(" + ");
 }
 function evState(ev, m, now, off) {
@@ -273,7 +275,7 @@ function condReply(d, map, region) {
     const pic = mapPic(d, k);
     if (pic) { if (map) e.image = { url: pic }; else e.thumbnail = { url: pic }; }
     if (n === 0) e.author = { name: "Map conditions · " + reg[1], url: d.site + "#maps", icon_url: d.site + "icon-192.png" };
-    if (n === keys.length - 1) e.footer = { text: "From the recorded rotation · check the in-game map before you count on it" };
+    if (n === keys.length - 1) e.footer = { text: "From the live schedule (Europe servers) · check the in-game map before you count on it" };
     return e;
   });
   return { embeds, components: links(["Open the maps", d.site + "#maps"]) };

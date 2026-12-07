@@ -142,7 +142,7 @@ areas = json.loads(_m.group(1)) if _m else {}
 ev = DB.get('ev') or {}
 bot = {'v': 1, 'app': {'min': cfg.get('companionMinVersion', '')}, 'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'), 'patch': cfg.get('patch', ''), 'site': (cfg.get('siteUrl') or '').rstrip('/') + '/',
        'maps': MAPS, 'items': out_items, 'keys': keys, 'builds': builds, 'weapons': weapons, 'mods': mods, 'quests': quests, 'skills': sk_tree, 'mapimg': maps_img, 'mapfiles': mapfiles, 'areas': areas, 'mf': mf,
-       'ev': {'t0': ev.get('t0'), 'per': ev.get('per'), 'm': ev.get('m', {})} if ev else None}
+       'ev': {'t0': ev.get('t0'), 'per': ev.get('per'), 'live': bool(ev.get('live')), 'm': ev.get('m', {})} if ev else None}
 os.makedirs(OUT + '/site', exist_ok=True)
 raw = json.dumps(bot, separators=(',', ':'), ensure_ascii=False)
 open(OUT + '/site/bot.json', 'w', encoding='utf-8').write(raw)
