@@ -1,7 +1,7 @@
 RAIDER TOOLKIT COMPANION
 LICENCE AGREEMENT AND TERMS OF USE
 
-Last updated: 10 November 2026
+Last updated: 8 December 2026
 
 Please read this before installing. By installing or using Raider Toolkit Companion ("the app") you agree to these terms. If you don't agree, don't install or use it.
 
@@ -27,7 +27,7 @@ Even so:
 - Don't change the app so that it reads from, writes to or interacts with the game. A changed version is not my app, and these terms give it no backing.
 
 6. THE INFORMATION IN THE APP
-Item data, map conditions, timers, locations and other information come from raidkits.com, which collects them from the game's public data and community sources. They can be wrong, incomplete or out of date. Map condition timers are worked out from a recorded rotation and are estimates. Always check in the game.
+Item data, map conditions, timers, locations and other information come from raidkits.com, which collects them from the game's public data and community sources. They can be wrong, incomplete or out of date. Map condition timers come from a community schedule, or are worked out from a recorded rotation when that is not available, and are estimates. Always check in the game.
 
 7. NO WARRANTY
 The app is provided "as is", without any warranty, express or implied, including warranties of fitness for a particular purpose, accuracy or uninterrupted operation.

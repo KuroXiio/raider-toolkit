@@ -167,7 +167,7 @@
         (c.cur ? "<div>" + esc(c.cur) + ' · ends in <span class="mono" style="color:var(--cyan)">' + RT.clock(c.ends - now) + "</span></div>" : '<div class="dim">No condition right now</div>') +
         (c.next ? '<div class="note">Next: ' + esc(c.next) + " at " + RT.localTime(c.at) + ' <span class="mono">(' + RT.clock(c.at - now) + ")</span></div>" : "") + "</div>";
     });
-    return h + '</div><p class="note">Worked out from the recorded rotation, like on raidkits.com. Usually right, but check the in-game map screen before you count on it.</p>';
+    return h + '</div><p class="note">From the live schedule for Europe servers, like on raidkits.com. Other regions are shifted from it and can be off, so check the in-game map screen before you count on it.</p>';
   }
 
   /* ---------- Search ---------- */
