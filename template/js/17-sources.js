@@ -25,7 +25,7 @@
       "<li><b>ARCTracker:</b> research costs for each blueprint, and your own stash, stations, blueprints and quests if you link it.</li>" +
       "<li><b>" + a("https://arcraiders.wiki/wiki/Category:Map_overview_images", "ARC Raiders Wiki") + ":</b> the map images.</li>" +
       (DB.skills ? "<li><b>" + esc(t("Skill tree")) + ":</b> the 2.0 tree from the Frozen Trail patch notes and community guides, with icons and max-rank values from MetaForge's skill builder. Sources: " + esc(DB.skills.src.join(" · ")) + ".</li>" : "") +
-      (EV ? "<li><b>thearcraiders.wiki:</b> the map condition rotation, recorded " + esc(fmtD(EV.rec)) + ".</li>" : "") +
+      (EV ? (EV.live ? "<li><b>" + a("https://metaforge.app/arc-raiders", "MetaForge") + ":</b> the live map condition schedule (Europe servers), fetched " + esc(fmtD(EV.rec)) + ".</li>" : "<li><b>thearcraiders.wiki:</b> the map condition rotation, recorded " + esc(fmtD(EV.rec)) + ".</li>") : "") +
       "<li><b>Community guides</b> from October and November 2026 (update 2.x): Gunsmith IV, the Outpost, the Research Station, Pendola Pass, new materials, amplification, Research Points and the newest blueprint locations.</li></ul>" +
       '<p class="dim">Guides used for where-to-find notes and 2.x data: ' + esc(Object.keys(outlets).sort(function (x, y) { return x.toLowerCase() < y.toLowerCase() ? -1 : 1; }).join(" · ")) + ".</p>";
     var gaps = [], wip = WEAPONS.filter(function (w) { return w.wip; }).map(function (w) { return w.n; });

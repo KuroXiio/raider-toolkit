@@ -435,6 +435,8 @@ for o in list(out)+list(mods.values())+weapons:
         o['ve']=nocreds(o['ve'])
         if not o['ve']: o.pop('ve')
 events += [{'id':'frigate','n':'Frigate','cat':'major','new':1},{'id':'redirection','n':'Redirection','cat':'major','new':1}]
+# Ceasefire (8 Dec 2026): the PvE condition, a major one. Not in the data set, so the live schedule's name would show as a minor one
+events.append({'id':'ceasefire','n':'Ceasefire','cat':'major'})
 weapons.append({'id':'stiletto','n':'Stiletto','t':'Battle Rifle','r':'Uncommon','wip':1,'tiers':[],'slots':{},
   'facts':['Added in update 2.0 (Frozen Trail).','Light ammo, 16-round magazine, semi-automatic (preview figures).','Drops with its blueprint from containers, lockers, weapon cases and raider caches.','Weight lowered from 7 to 6 in update 2.6.0.'],
   'src':'AllThings.how, Oct 9 2026; TimeSaver, Oct 8 2026; Live Update 2.6.0 notes, Nov 17 2026'})
