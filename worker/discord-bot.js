@@ -76,6 +76,7 @@ async function interactions(req, env) {
   if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response("Bad signature", { status: 401 });
   const i = JSON.parse(body);
   if (i.type === 1) return reply({ type: 1 });                                   // Discord's PING
+  if (i.type === 3) return roleClick(i, env);                                    // a role button or menu in the server's #roles
   let d;
   try { d = await data(env); } catch (e) {
     if (i.type === 4) return reply({ type: 8, data: { choices: [] } });
@@ -98,6 +99,38 @@ async function interactions(req, env) {
     return msg({ content: "Something went wrong with that command. It has been noted, try again later.", flags: 64 });
   }
   return msg({ content: "Unknown command.", flags: 64 });
+}
+/* ---------- role buttons and menus (posted in the official server's #roles by the setup script) ----------
+   A button "rt-role:<role id>" gives or takes that role. A menu "rt-pick:<group>" offers several roles and keeps exactly the
+   ones picked from it. Only roles that are on the clicked message can be changed, so nobody can give themselves anything else. */
+async function roleClick(i, env) {
+  const id = (i.data && i.data.custom_id) || "", g = i.guild_id, u = i.member && i.member.user && i.member.user.id;
+  const say = (t) => msg({ content: t, flags: 64 });
+  if (!g || !u || !(id.startsWith("rt-role:") || id.startsWith("rt-pick:"))) return say("That button isn't for this.");
+  if (!env.DISCORD_BOT_TOKEN) return say("Roles can't be changed right now. Ask a moderator.");
+  // every role id on this message: the only ones this click may touch
+  const onMsg = new Set();
+  const walk = (cs) => (cs || []).forEach((c) => {
+    if (c.custom_id && c.custom_id.startsWith("rt-role:")) onMsg.add(c.custom_id.slice(8));
+    (c.options || []).forEach((o) => onMsg.add(o.value));
+    walk(c.components);
+  });
+  walk(i.message && i.message.components);
+  const has = new Set(i.member.roles || []), add = [], del = [];
+  if (id.startsWith("rt-role:")) {
+    const r = id.slice(8); if (!onMsg.has(r)) return say("That role can't be picked here.");
+    (has.has(r) ? del : add).push(r);
+  } else {
+    const menu = []; const find = (cs) => (cs || []).forEach((c) => { if (c.custom_id === id) (c.options || []).forEach((o) => menu.push(o.value)); find(c.components); });
+    find(i.message && i.message.components);
+    const want = new Set((i.data.values || []).filter((v) => menu.includes(v)));
+    menu.forEach((r) => { if (want.has(r) && !has.has(r)) add.push(r); if (!want.has(r) && has.has(r)) del.push(r); });
+  }
+  const call = (m, r) => fetch("https://discord.com/api/v10/guilds/" + g + "/members/" + u + "/roles/" + r, { method: m, headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "X-Audit-Log-Reason": "Picked in #roles" } });
+  const res = await Promise.all(add.map((r) => call("PUT", r)).concat(del.map((r) => call("DELETE", r))));
+  if (res.some((r) => !r.ok)) return say("Couldn't change that role. Ask a moderator to check the bot's role is above it.");
+  const names = (ids) => ids.map((r) => "<@&" + r + ">").join(", ");
+  return say(add.length || del.length ? (add.length ? "Added " + names(add) + ". " : "") + (del.length ? "Removed " + names(del) + "." : "") : "No change.");
 }
 function reply(o) { return new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }); }
 function msg(data) { return reply({ type: 4, data: Object.assign({ allowed_mentions: { parse: [] } }, data) }); }
