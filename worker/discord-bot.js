@@ -68,7 +68,28 @@ export default {
     if (req.method === "GET" && path === "/register") return register(env);
     return new Response("Raider Toolkit bot is running.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
   },
+  // every minute (bot.wrangler.toml → triggers): tidy the report channel
+  async scheduled(event, env, ctx) { ctx.waitUntil(cleanReports(env)); },
 };
+
+/* ---------- reports: react ✅ or 🗑️ on one in #app-reports and the bot deletes it within a minute ----------
+   The bot has no live connection to Discord (it only answers commands), so it can't see reactions as they happen;
+   instead it looks at the newest 100 messages in the channel once a minute. Only staff can see that channel. */
+const CLEAN_CHANNELS = ["1580532660881858570"];   // #app-reports in the official server
+const CLEAN_EMOJI = ["✅", "🗑️", "🗑"];
+async function cleanReports(env) {
+  if (!env.DISCORD_BOT_TOKEN) return;
+  const H = { Authorization: "Bot " + env.DISCORD_BOT_TOKEN };
+  for (const ch of CLEAN_CHANNELS) {
+    const r = await fetch("https://discord.com/api/v10/channels/" + ch + "/messages?limit=100", { headers: H });
+    if (!r.ok) continue;
+    const marked = (await r.json()).filter((m) => (m.reactions || []).some((x) => x.emoji && !x.emoji.id && CLEAN_EMOJI.includes(x.emoji.name)));
+    for (const m of marked) {
+      const d = await fetch("https://discord.com/api/v10/channels/" + ch + "/messages/" + m.id, { method: "DELETE", headers: { ...H, "X-Audit-Log-Reason": "Marked done with a reaction" } });
+      if (d.status === 429) break;   // rate limited: the rest go next minute
+    }
+  }
+}
 
 /* ---------- Discord plumbing ---------- */
 async function interactions(req, env) {
