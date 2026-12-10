@@ -53,6 +53,9 @@ assert '/*' + 'DATA*/' not in t
 med = lambda f: os.path.exists(os.path.join(ROOT, 'template/media/' + f))
 vid = '<video class="sbgv" muted loop playsinline preload="none" poster="media/%s" data-hd="media/gameplay.mp4"%s aria-hidden="true"></video>' % ('gameplay.jpg' if med('gameplay.jpg') else 'scene.jpg', ' data-sd="media/gameplay-sm.mp4"' if med('gameplay-sm.mp4') else '') if med('gameplay.mp4') else ''
 t = t.replace('<!--APPVIDEO-->', vid)
+# the desktop app's release notes, newest first, for the "App updates" page (the app links there when an update is out)
+from appnotes import render as appnotes
+t = t.replace('<!--APPNOTES-->', appnotes(ROOT))
 os.makedirs(OUT + '/site', exist_ok=True)
 open(OUT + '/site/index.html', 'w', encoding='utf-8').write(t)
 for f in ('og.png', 'og.jpg'):

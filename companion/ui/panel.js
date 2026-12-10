@@ -167,7 +167,7 @@
         (c.cur ? "<div>" + esc(c.cur) + ' · ends in <span class="mono" style="color:var(--cyan)">' + RT.clock(c.ends - now) + "</span></div>" : '<div class="dim">No condition right now</div>') +
         (c.next ? '<div class="note">Next: ' + esc(c.next) + " at " + RT.localTime(c.at) + ' <span class="mono">(' + RT.clock(c.at - now) + ")</span></div>" : "") + "</div>";
     });
-    return h + '</div><p class="note">Worked out from the recorded rotation, like on raidkits.com. Usually right, but check the in-game map screen before you count on it.</p>';
+    return h + '</div><p class="note">From the live schedule for Europe servers, like on raidkits.com. Other regions are shifted from it and can be off, so check the in-game map screen before you count on it.</p>';
   }
 
   /* ---------- Search ---------- */
@@ -282,10 +282,11 @@
   function setUpdates() {
     var s = RT.settings(), D = RT.data(), up = JSON.parse(localStorage.getItem("rtc-update") || "null");
     var h = '<div class="h">Updates</div>';
-    if (state.store) h += srow("Version " + esc(state.version || "…"), "This copy is from the Microsoft Store, which installs updates for you.", "");
+    if (state.store) h += srow("Version " + esc(state.version || "…"), "This copy is from the Microsoft Store, which installs updates for you.", '<button type="button" class="btn sm" data-url="' + esc(changesUrl("")) + '">What\'s new</button>');
     else {
       h += srow("Version " + esc(state.version || "…"), up ? '<b style="color:#ffd666">Version ' + esc(up.version) + " is out.</b>" : "Updates come from the app's GitHub releases and are signed, so only updates made by Raider Toolkit install.",
         (up ? '<button type="button" class="btn sm go" data-act="install">Install ' + esc(up.version) + "</button>" : "") + '<button type="button" class="btn sm" data-act="check">Check now</button>');
+      if (up) h += '<p class="note"><button type="button" class="link" data-url="' + esc(changesUrl(up.version)) + '">What\'s new in ' + esc(up.version) + " ›</button></p>";
       if (state.upd) h += '<p class="note" role="status">' + esc(state.upd) + "</p>";
       h += srow("Check automatically", "When the app starts and every 6 hours. Your list and settings are kept.", sw("autoUpdate", s.autoUpdate, "Check automatically"));
     }
@@ -336,7 +337,16 @@
       '<p class="note">Nothing is sent until you press Connect. No account, name or e-mail: the two are tied together by a random code that stays on your devices. You can connect, or stop, any time in Settings → Sync, or paste lists and routes by hand instead.</p></div>';
   }
 
-  RT.invoke("store_build").then(function (v) { state.store = !!v; if (v) render(); }, function () {});
+  RT.invoke("store_build").then(function (v) { state.store = !!v; if (v) render(); else startupCheck(); }, function () {});
+  $("upov").addEventListener("click", function (e) {
+    if (e.target.id === "upov" || e.target.closest("[data-upclose]")) { hideUpdate(); return; }
+    if (e.target.closest("#upAll")) { RT.openUrl(changesUrl(upNow && upNow.version)); return; }
+    if (e.target.closest("#upGo")) {
+      var g = $("upGo"); g.disabled = true; g.textContent = "Downloading…"; $("upStat").textContent = "Downloading and checking the update. The app restarts by itself when it's done.";
+      RT.invoke("install_update").catch(function (er) { g.disabled = false; g.textContent = "Try again"; $("upStat").textContent = "The update couldn't be installed (" + er + "). Try again later, or install it from Settings → Updates and data."; });
+    }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("upov").hidden) { e.stopPropagation(); hideUpdate(); } }, true);
 
   /* ---------- report a problem: goes to the same private Discord channel as the site's form ---------- */
   var RP_URL = "https://raidkits-sync.hnhdyfy7tb.workers.dev/report", rpLast = 0, rpFrom = null;
@@ -380,6 +390,50 @@
     var html = '<button type="button" data-act="report">Report a problem</button><button type="button" data-url="' + RT.SITE + '">raidkits.com</button><button type="button" data-url="https://discord.gg/NE3ughZTxn">Discord</button>' + (state.version ? '<span class="ver">v' + esc(state.version) + "</span>" : "");
     if ($("sfoot").__h !== html) { $("sfoot").__h = html; $("sfoot").innerHTML = html; }
   }
+  /* ---------- a new version is out: ask on start ----------
+     When the app starts (and the user hasn't turned automatic checks off), it asks GitHub for a newer signed release.
+     If there is one, a window shows what's new in a few lines, a link to every change on raidkits.com (#updates) and
+     "Update now". "Later" closes it; the Update button in the header opens it again, and it asks again next start.
+     The few lines come from the release text (companion/notes/<version>.md): an "**In short**" section if the notes
+     have one, otherwise the first sentence of the first bullets, leaving out the installing notes. */
+  function shortNotes(md) {
+    var secs = [], cur = null, lead = "";
+    String(md || "").replace(/\r/g, "").split("\n").forEach(function (l) {
+      var s = l.trim(), hd = /^\*\*(.+?)\*\*:?$/.exec(s) || /^#{1,4}\s+(.+)$/.exec(s), b = /^[-*]\s+(.+)$/.exec(s);
+      if (hd) { cur = { t: hd[1], b: [] }; secs.push(cur); }
+      else if (b) { if (!cur) { cur = { t: "", b: [] }; secs.push(cur); } cur.b.push(b[1]); }
+      else if (s && !cur && !lead) lead = s;
+    });
+    var short = secs.filter(function (x) { return /^in short$/i.test(x.t); });
+    var use = short.length ? short : secs.filter(function (x) { return x.b.length && !/install|good to know|download/i.test(x.t); });
+    var one = function (t) { t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"); var m = /^(.+?[.!?])(\s|$)/.exec(t.replace(/\*\*/g, "")); t = m ? m[1] : t.replace(/\*\*/g, ""); return t.length > 140 ? t.slice(0, 137).replace(/\s+\S*$/, "") + "…" : t; };
+    var left = short.length ? 12 : 6, h = "";
+    use.forEach(function (x) {
+      if (left <= 0) return; var bs = x.b.slice(0, left); left -= bs.length;
+      h += (x.t && !short.length ? "<h4>" + esc(x.t) + "</h4>" : "") + "<ul>" + bs.map(function (t) { return "<li>" + esc(short.length ? t.replace(/\*\*/g, "") : one(t)) + "</li>"; }).join("") + "</ul>";
+    });
+    return h || (lead ? "<p>" + esc(one(lead)) + "</p>" : '<p class="note">Bug fixes and improvements.</p>');
+  }
+  var upNow = null;
+  function changesUrl(v) { return RT.SITE + "#updates" + (v ? "?v=" + encodeURIComponent(v) : ""); }
+  function showUpdate(u) {
+    if (!u || state.store || !RT.accepted() || localStorage.getItem("rtc-required")) return;
+    upNow = u;
+    $("upTitle").textContent = "Version " + u.version + " is out";
+    $("upSub").innerHTML = "You have version " + esc(state.version || "…") + ". Updating takes a few seconds: the app downloads it, checks it's signed by Raider Toolkit and restarts. Your list and settings are kept.";
+    $("upNotes").innerHTML = shortNotes(u.notes);
+    $("upStat").textContent = ""; $("upGo").disabled = false; $("upGo").textContent = "Update now";
+    $("upov").hidden = false; $("upGo").focus();
+  }
+  function hideUpdate() { $("upov").hidden = true; }
+  function startupCheck() {
+    if (startupCheck.done || !window.__TAURI__ || state.store || !RT.accepted() || localStorage.getItem("rtc-required") || !RT.settings().autoUpdate) return;
+    startupCheck.done = true;
+    RT.invoke("check_update").then(function (u) {
+      if (u) { localStorage.setItem("rtc-update", JSON.stringify({ version: u.version, notes: u.notes || "", at: Date.now() })); updPill(); showUpdate(u); }
+      else { localStorage.removeItem("rtc-update"); updPill(); }
+    }, function () { var c = JSON.parse(localStorage.getItem("rtc-update") || "null"); if (c) showUpdate(c); });   // offline: what was found last time
+  }
   function updPill() { var up = JSON.parse(localStorage.getItem("rtc-update") || "null"), b = $("upd"); b.hidden = !up; if (up) b.textContent = "Update " + up.version + " ›"; }
   function render(keepFocus) {
     var f = keepFocus && document.activeElement && document.activeElement.id, pos = f && document.activeElement.selectionStart, top = view.scrollTop, ok = RT.accepted();
@@ -387,7 +441,7 @@
     document.documentElement.style.setProperty("--pbg", RT.settings().panelBg);
     var req = JSON.parse(localStorage.getItem("rtc-required") || "null");
     view.classList.toggle("full", ok && !req && tab === "map");
-    if (req) { document.body.classList.add("gate"); view.innerHTML = requiredView(req); return; }
+    if (req) { hideUpdate(); document.body.classList.add("gate"); view.innerHTML = requiredView(req); return; }
     if (!ok) { view.innerHTML = agreementView(); return; }
     if (!localStorage.getItem("rtc-connect-seen") && window.RTSync && !RTSync.state() || state.linkSent) { document.body.classList.add("gate"); view.innerHTML = connectView(); return; }
     $("nav").innerHTML = navHtml(); banner(); updPill(); foot();
@@ -425,7 +479,7 @@
     var fi = { search: "q", quests: "qq", keys: "kq" }[tab]; if (fi && $(fi) && !state.sel) $(fi).focus();
   });
   $("sfoot").addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b && b.dataset.act === "report") { rpOpen(); return; } var u = e.target.closest("[data-url]"); if (u) { RT.openUrl(u.dataset.url); return; } if (b && b.dataset.act === "ov-toggle") { RT.setSetting("overlay", !RT.settings().overlay); render(); } });
-  $("upd").addEventListener("click", function () { tab = "settings"; state.sset = "updates"; render(); var u = view.querySelector('[data-act="install"]'); if (u) { u.scrollIntoView({ block: "center" }); u.focus(); } });
+  $("upd").addEventListener("click", function () { var up = JSON.parse(localStorage.getItem("rtc-update") || "null"); if (up && !state.store) { showUpdate(up); return; } tab = "settings"; state.sset = "updates"; render(); var u = view.querySelector('[data-act="install"]'); if (u) { u.scrollIntoView({ block: "center" }); u.focus(); } });
 
   view.addEventListener("toggle", function (e) { if (e.target.closest && e.target.closest("#homeimp")) state.homeHelp = e.target.open; }, true);
   view.addEventListener("click", function (e) {
@@ -599,7 +653,7 @@
     if (!document.activeElement || !/^(q|qq|kq|addq|imp|rimp|rimp2|scode|himp)$/.test(document.activeElement.id)) render(); else { banner(); updPill(); }
   });
   if (window.__TAURI__) window.__TAURI__.event.listen("check-updates", function () { if (!RT.accepted() || localStorage.getItem("rtc-required")) return; tab = "settings"; state.sset = "updates"; state.doc = null; checkNow(); setTimeout(function () { var u = view.querySelector('[data-act="check"]'); if (u) u.scrollIntoView({ block: "center" }); }, 50); });
-  if (window.__TAURI__) window.__TAURI__.app.getVersion().then(function (v) { state.version = v; foot(); if (tab === "settings") render(); });
+  if (window.__TAURI__) window.__TAURI__.app.getVersion().then(function (v) { state.version = v; foot(); if (upNow && !$("upov").hidden) showUpdate(upNow); if (tab === "settings") render(); });
   render();
   setInterval(function () { if (!RT.accepted()) return; if (tab === "conds") render(true); else banner(); }, 1000);
   RT.load().then(function () { render(); }, function () { state.loadErr = true; render(); });

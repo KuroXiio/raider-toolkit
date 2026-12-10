@@ -35,6 +35,11 @@ To run it on your own PC: install Rust and Node, then in this folder run `npx @t
 ## Releasing an update
 
 1. Raise the version in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` (for example 0.2.0 → 0.2.1).
+   Write what changed in `notes/<version>.md`. That one file is used three times: as the GitHub release text, on the
+   site's App updates page (raidkits.com/#updates, every version newest first) and in the window the app shows on
+   start when an update is out. Start it with an `**In short**` section of 2 to 5 one-line bullets: that's what the
+   app's window shows (without one, it takes the first sentence of the first few bullets). Then `**What's new**`,
+   `**Fixed**` and so on as usual.
 2. Push. GitHub Actions builds the installer and the signed update files into a draft release `companion-v<version>`.
 3. Install the draft's installer yourself and check it. Then press **Publish**: every installed copy offers the update (it checks at start and every 6 hours).
 

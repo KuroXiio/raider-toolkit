@@ -170,12 +170,14 @@
     }).catch(function (e) { throw new Error(e && e.message === "bad list" ? "That list link is broken or incomplete." : "That list link couldn't be read. Copy the whole link from Share list."); });
   }
 
-  /* ---------- map conditions: the same recorded rotation and region shift as the site's map page ---------- */
+  /* ---------- map conditions: the same schedule and region shift as the site's map page. A live schedule (ev.live) is a
+     stretch of real hours from ev.t0: outside it nothing is known. The recorded run (no ev.live) is looped. ---------- */
   function evAt(ev, m, h, off) {
     var c = ev.m[m]; if (!c) return "";
     var per = ev.per, mod = function (a) { return ((a % per) + per) % per; };
-    var parts = (c[mod(h - off)] || "").split(" + ").filter(function (x) { return x && x !== "Redirection"; });
-    if (m === "pendola" && (c[mod(h)] || "").indexOf("Redirection") > -1) parts.push("Redirection");
+    var at = function (i) { return ev.live && (i < 0 || i >= per) ? "" : c[mod(i)] || ""; };
+    var parts = at(h - off).split(" + ").filter(function (x) { return x && x !== "Redirection"; });
+    if (m === "pendola" && at(h).indexOf("Redirection") > -1) parts.push("Redirection");
     return parts.join(" + ");
   }
   function condition(m, region, now) {

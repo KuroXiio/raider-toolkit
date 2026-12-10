@@ -127,7 +127,7 @@
   var atSig = "";
   function atWatch() {
     var rt = RT.route(), sig = rt ? RT.routeAt() + "|" + RT.routeOn() : "";
-    if (atSig && sig && sig !== atSig) { view.z = 1; view.dx = 0; view.dy = 0; if (found || q) { found = null; q = ""; $("q").value = ""; } }
+    if (atSig && sig && sig !== atSig) { view.z = 1; view.dx = 0; view.dy = 0; if (found || q) { found = null; q = ""; $("q").value = ""; } if (gq) { gq = ""; $("gq").value = ""; } }
     atSig = sig;
   }
   function keyOf(a) { var k = (RT.settings().keys || {})[a]; return k ? "<kbd>" + esc(k) + "</kbd>" : ""; }
@@ -170,7 +170,7 @@
 
   /* ---------- route ---------- */
   function route() {
-    var s = RT.settings(), rt = RT.route(), h = "", mapName = RT.SHORT[s.map] || "this map";
+    var s = RT.settings(), rt = RT.route(), h = "", ph = "", mapName = RT.SHORT[s.map] || "this map";
     if (picking) {
       h = '<div class="wbody"><div class="rtx"><span class="k hi">New route on ' + esc(mapName) + "</span><b>Tap where you spawned on the map</b></div>" +
         '<span class="note">The route is planned from your shopping list for this map.</span><div class="row acts"><button type="button" class="btn sm" data-act="pickoff">Cancel</button></div></div>';
@@ -189,7 +189,7 @@
       var at = RT.routeAt(), tot = rt.stops.length + (rt.end ? 1 : 0), stop = rt.stops[at], last = at >= rt.stops.length;
       h = '<div class="wbody"><div class="rt"><div class="rtn"><b>' + Math.min(at + 1, tot) + "</b><span>/" + tot + '</span></div><div class="rtx"><span class="k hi">' + (last ? "Extract" : "Next stop") + "</span><b>" +
         esc(stop ? stop.w || "Stop " + (at + 1) : (rt.end && rt.end.n) || "Extract") + "</b></div></div>";
-      if (stop && stop.ids && stop.ids.length) h += '<div class="chips" aria-label="Found one? Tap it">' + stop.ids.map(function (id) {
+      if (PIN && stop && stop.ids && stop.ids.length) h += '<div class="chips" aria-label="Look for here">' + stop.ids.map(function (id) {
         var x = RT.list().items[id]; return '<button type="button" class="chipb" data-got="' + esc(id) + '" title="Found one? Tap to count it">' + RT.icon(id) + esc((RT.item(id) || {}).n || id) + (x ? " <em>" + x.have + "/" + x.need + "</em>" : "") + "</button>"; }).join("") + "</div>";
       h += '<div class="row acts"><button type="button" class="btn" data-act="prev" aria-label="Previous stop"' + (at ? "" : " disabled") + '>‹</button><button type="button" class="btn go" style="flex:1" data-act="' + (last ? "end" : "next") + '">' + (last ? "Finish route" : "Next stop ›" + (keyOf("next") ? " " + keyOf("next") : "")) + "</button></div>";
       if (PIN && (keyOf("next") || keyOf("prev"))) h += '<div class="kh">' + (keyOf("next") ? "<span>" + keyOf("next") + " next stop</span>" : "") + (keyOf("prev") ? "<span>" + keyOf("prev") + " back</span>" : "") + "</div>";
@@ -200,10 +200,65 @@
           '<span class="note">The % is a rough chance to find at least one. Add more from the map: search an item and press + Route.</span>';
       } else h += '<span class="note">This route was sent from raidkits.com, so it stays as you planned it there. Start a new one here to change it.</span>';
       h += '<div class="row">' + (stop ? '<button type="button" class="btn sm" data-act="skip">Skip this stop</button>' : "") + (rt.own ? '<button type="button" class="btn sm" data-act="replan">Re-plan from here</button>' : "") +
-        '<button type="button" class="btn sm" data-act="plan">New spawn</button><button type="button" class="btn sm warn" data-act="end">End route</button></div></div></details></div>' +
-        '<div class="prog"><i style="width:' + Math.round(Math.min(at + 1, tot) / tot * 100) + '%"></i></div>';
+        '<button type="button" class="btn sm" data-act="plan">New spawn</button><button type="button" class="btn sm warn" data-act="end">End route</button></div></div></details></div>';
+      ph = '<div class="prog"><i style="width:' + Math.round(Math.min(at + 1, tot) / tot * 100) + '%"></i></div>';
     }
     var b = $("routebody"); if (b.__h !== h) { b.__h = h; b.innerHTML = h; }
+    var pb = $("routeprog"); if (pb.__h !== ph) { pb.__h = ph; pb.innerHTML = ph; }
+  }
+
+  /* ---------- found something on the route? ----------
+     Without a search: the things on your list (and this route) that can drop from the containers at this stop, by their
+     loot tables. With a search: everything on your list and route that matches, with the ones that drop here first.
+     Tapping one counts it on your list, the same as the chips used to. */
+  var gq = "", nearMemo = { sig: "", idx: [] };
+  function nearStop(rt, stop, data) {
+    var sig = rt.k + "|" + stop.p[0] + "," + stop.p[1];
+    if (nearMemo.sig === sig) return nearMemo.idx;
+    // the route makes one stop of the containers within 2.2% of the map's size of each other: look a little wider than that
+    var f = RTMap.files(rt.k), R = (f ? Math.max(f.w, f.h) : 4096) * 0.03, o = [];
+    data.m.forEach(function (r, i) { if (!RTMap.isArc(r) && Math.hypot(r[0] - stop.p[0], r[1] - stop.p[1]) <= R) o.push(i); });
+    nearMemo = { sig: sig, idx: o }; return o;
+  }
+  function gotView() {
+    var box = $("gotbox"), rt = RT.route(), s = RT.settings();
+    var on = !PIN && !picking && !!rt && RTMap.mapOf(rt.k) === s.map && RT.routeOn();
+    if (box.hidden !== !on) box.hidden = !on;
+    if (!on) return;
+    var l = RT.list(), stop = rt.stops[RT.routeAt()], pool = [], seen = {}, gone = rt.got || [];
+    l.order.forEach(function (id) { if (l.items[id] && RT.item(id) && !seen[id]) { seen[id] = 1; pool.push(id); } });
+    (rt.items || []).concat(rt.extra || []).forEach(function (id) { if (!seen[id] && RT.item(id) && gone.indexOf(id) < 0) { seen[id] = 1; pool.push(id); } });
+    var here = {}, data = null;
+    if (stop && stop.p) {
+      var now = true; RTMap.markers(rt.k, function (d) { if (now) data = d; else if (d) gotView(); }); now = false;
+      if (data) {
+        var idx = nearStop(rt, stop, data);
+        pool.forEach(function (id) { var m = RTMap.itemMatch(id); if (m && idx.some(function (i) { return m(data.m[i]); })) here[id] = 1; });
+      }
+      (stop.ids || []).forEach(function (id) { here[id] = 1; });
+    }
+    function left(id) { var x = l.items[id]; return x ? x.need - x.have : 1; }
+    function chip(id, tag) {
+      var x = l.items[id];
+      return '<button type="button" class="chipb' + (left(id) > 0 ? "" : " dn") + '" data-got="' + esc(id) + '" title="Found one? Tap to count it">' + RT.icon(id) + esc(RT.item(id).n) +
+        (x ? " <em>" + x.have + "/" + x.need + "</em>" : " <em>route</em>") + (tag ? ' <span class="tg">' + tag + "</span>" : "") + "</button>";
+    }
+    var h = "", show;
+    if (gq) {
+      var rank = {}; RT.search(gq, 5000).forEach(function (r, i) { if (r.kind === "item" && rank[r.x.id] == null) rank[r.x.id] = i; });
+      show = pool.filter(function (id) { return rank[id] != null; }).sort(function (a, b) { return (here[b] ? 1 : 0) - (here[a] ? 1 : 0) || (left(b) > 0 ? 1 : 0) - (left(a) > 0 ? 1 : 0) || rank[a] - rank[b]; });
+      h = show.length ? '<div class="chips">' + show.slice(0, 24).map(function (id) { return chip(id, here[id] ? "drops here" : ""); }).join("") + "</div>"
+        : '<span class="note">Nothing on your list or this route matches "' + esc(gq) + '". Add it to your list first if you want to count it.</span>';
+    } else if (!stop) {
+      h = '<span class="note">Picked something up on the way out? Search your list above to count it.</span>';
+    } else {
+      var first = stop.ids || [];
+      show = pool.filter(function (id) { return here[id] && left(id) > 0; }).sort(function (a, b) { return (first.indexOf(b) > -1 ? 1 : 0) - (first.indexOf(a) > -1 ? 1 : 0); });
+      h = show.length ? '<span class="k">Can drop at this stop</span><div class="chips">' + show.slice(0, 14).map(function (id) { return chip(id, ""); }).join("") + "</div>" +
+          (show.length > 14 ? '<span class="note">' + (show.length - 14) + " more can drop here: search to find one.</span>" : "")
+        : '<span class="note">' + (data ? "Nothing still missing from your list drops here. Found something anyway? Search for it above." : "Loading what drops here…") + "</span>";
+    }
+    var g = $("gres"); if (g.__h !== h) { g.__h = h; g.innerHTML = h; }
   }
   function afterListChange() { var rt = RT.route(); pinSig = ""; if (rt && rt.own) RTRoute.replan(function () { all(); }); else all(); }
 
@@ -301,7 +356,7 @@
     rsig = sig;
   }
   function all() {
-    routeWatch(); atWatch(); scale(); mode(); bar(); over(); route(); list(); quests(); cond(); notesView(); settings(); layout(); draw();
+    routeWatch(); atWatch(); scale(); mode(); bar(); over(); route(); gotView(); list(); quests(); cond(); notesView(); settings(); layout(); draw();
     // tell the app whether anything is pinned, so it knows to keep this window over the game once the bar closes
     if (T && !EMBED) { var h = hub(), any = WIDS.some(function (k) { return h.pin[k] && has(k); }); if (any !== lastAny) { lastAny = any; RT.invoke("set_pins", { on: any }); } }
   }
@@ -315,10 +370,10 @@
   // the bar closed: forget searches and half-made choices, keep only what is pinned
   function toPinned() {
     // remember how tall each widget is in the bar, so the pinned one is the very same box
-    if (!PIN && innerHeight > 200) saveHub(function (h) { h.hgt = h.hgt || {}; WIDS.forEach(function (k) { var el = $("w-" + k); if (h.open[k] && el.offsetHeight && !(k === "map" && h.big)) h.hgt[k] = el.offsetHeight / innerHeight; }); });
+    if (!PIN && innerHeight > 200) saveHub(function (h) { h.hgt = h.hgt || {}; WIDS.forEach(function (k) { var el = $("w-" + k); if (h.open[k] && el.offsetHeight && !(k === "map" && h.big)) h.hgt[k] = (el.offsetHeight - (k === "route" ? $("gotbox").offsetHeight : 0)) / innerHeight; }); });
     toPinned2();
   }
-  function toPinned2() { PIN = true; found = null; picking = false; q = ""; $("q").value = ""; addq = ""; $("addq").value = ""; fqq = ""; $("fq").value = ""; setOpen = false; nedit = -1; ndel = false; view = { z: 1, dx: 0, dy: 0 }; document.body.classList.remove("in"); all(); }
+  function toPinned2() { PIN = true; found = null; picking = false; q = ""; $("q").value = ""; addq = ""; $("addq").value = ""; gq = ""; $("gq").value = ""; fqq = ""; $("fq").value = ""; setOpen = false; nedit = -1; ndel = false; view = { z: 1, dx: 0, dy: 0 }; document.body.classList.remove("in"); all(); }
 
   /* ---------- actions ---------- */
   function act(a) {
@@ -361,7 +416,8 @@
     else if (d.fq) { RT.toggleQuest(d.fq); fqq = ""; $("fq").value = ""; pinSig = ""; all(); }
     else if (d.fk) { RT.toggleKey(d.fk); pinSig = ""; all(); }
     else if (d.add) { RT.addItem(d.add, 1); addq = ""; $("addq").value = ""; afterListChange(); }
-    else if (d.got) { var y = RT.list().items[d.got]; if (y) { RT.setHave(d.got, y.have + 1); afterListChange(); } else RTRoute.drop(d.got, function () { all(); }); }
+    else if (d.got) { if (b.closest("#gres") && gq) { gq = ""; $("gq").value = ""; }
+      var y = RT.list().items[d.got]; if (y) { RT.setHave(d.got, y.have + 1); afterListChange(); } else RTRoute.drop(d.got, function () { all(); }); }
     else if (d.drop) { RTRoute.drop(d.drop, function () { all(); }); }
     else if (d.bg) { RT.setSetting("bg", +d.bg); all(); }
     else if (d.mapbg) { RT.setSetting("mapBg", +d.mapbg); all(); }
@@ -386,6 +442,8 @@
     if (c.dataset.obj) { var f = RT.follow(), fq = f.quests[c.dataset.obj]; if (fq) { var i = +c.dataset.i, at = fq.done.indexOf(i); if (c.checked && at < 0) fq.done.push(i); if (!c.checked && at > -1) fq.done.splice(at, 1); RT.saveFollow(f); quests(); } }
   });
   $("q").addEventListener("input", function () { q = this.value.trim(); if (found && found.q !== q) found = null; if (!q) view = { z: 1, dx: 0, dy: 0 }; over(); draw(); });
+  $("gq").addEventListener("input", function () { gq = this.value.trim(); gotView(); });
+  $("gq").addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault(); var f = $("gres").querySelector("[data-got]"); if (gq && f) f.click(); });
   $("addq").addEventListener("input", function () { addq = this.value.trim(); list(); });
   $("fq").addEventListener("input", function () { fqq = this.value.trim(); quests(); });
   $("note").addEventListener("input", function () { var n = notes(); n.pages[n.at].t = this.value.slice(0, 20000); saveNotes(n); var nv = $("noteview"); nv.__h = ""; });
@@ -394,7 +452,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     if (document.activeElement && document.activeElement.id === "note") { document.activeElement.blur(); return; }
-    if (setOpen) { setOpen = false; all(); } else if (picking) act("pickoff"); else if (q || found) clearFound(); else if (addq) { addq = ""; $("addq").value = ""; list(); } else close();
+    if (setOpen) { setOpen = false; all(); } else if (picking) act("pickoff"); else if (gq) { gq = ""; $("gq").value = ""; gotView(); } else if (q || found) clearFound(); else if (addq) { addq = ""; $("addq").value = ""; list(); } else close();
   });
 
   /* ---------- the map: zoom around the pointer, drag to pan, click a spawn to start a route ---------- */

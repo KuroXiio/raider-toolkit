@@ -1,7 +1,7 @@
   /* ---------- Routing ---------- */
-  var VIEWS = ["home", "workshop", "weapons", "blueprints", "quests", "items", "maps", "keys", "list", "info", "privacy", "skills"];
+  var VIEWS = ["home", "workshop", "weapons", "blueprints", "quests", "items", "maps", "keys", "list", "info", "privacy", "skills", "updates"];
   var started = {};
-  var VIEW_TITLE = { workshop: "Workshop planner", weapons: "Weapon calculator", blueprints: "Blueprint tracker", quests: "Quest tracker", items: "Item finder", maps: "Map intel", keys: "Keys & keycards", list: "Shopping list", info: "Info, sources & legal", privacy: "Privacy policy", skills: "Skill tree" };
+  var VIEW_TITLE = { workshop: "Workshop planner", weapons: "Weapon calculator", blueprints: "Blueprint tracker", quests: "Quest tracker", items: "Item finder", maps: "Map intel", keys: "Keys & keycards", list: "Shopping list", info: "Info, sources & legal", privacy: "Privacy policy", updates: "App updates", skills: "Skill tree" };
   function setTitle() {
     var h = (location.hash || "").replace("#", "").split("?")[0];
     document.title = VIEW_TITLE[h] ? t(VIEW_TITLE[h]) + " · Raider Toolkit" : "Raider Toolkit";
@@ -56,6 +56,9 @@
     if (window.__scene) { if (h === "home") window.__scene.start(); else window.__scene.stop(); }
     setTitle();
     window.scrollTo(0, 0);
+    // #updates?v=0.5.2 (the app's "See all changes" link): straight to that version
+    var vm = h === "updates" && full.match(/[?&]v=([0-9.]+)/), ve = vm && document.getElementById("appv-" + vm[1].replace(/\./g, "-"));
+    if (ve) setTimeout(function () { ve.scrollIntoView({ block: "start" }); ve.classList.add("hl"); }, 60);
   }
   window.addEventListener("hashchange", route);
   document.addEventListener("click", function (e) {

@@ -22,6 +22,16 @@
   .rpb i::before { top: 2.4px; height: 5px; } .rpb i::after { top: 8.6px; height: 1.5px; }
   .rpov { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(4,4,12,.7); backdrop-filter: blur(3px); }
   .rpov[hidden] { display: none; }
+  .updlg { width: min(500px, 100%); }
+  .updlg .upv { font: 500 12px var(--mono, ui-monospace, monospace); color: var(--dim); }
+  .upn { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+  .upn h4 { margin: 6px 0 2px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #5ff2ea; }
+  .upn h4:first-child { margin-top: 0; }
+  .upn ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.45; }
+  .upn p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+  .upfoot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .upfoot .grow { flex: 1; }
+  #upStat:empty { display: none; }
   .rpdlg { width: min(460px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: 14px; background: #12122a; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
   .rph { display: flex; align-items: center; justify-content: space-between; }
   .rph h3 { margin: 0; font-size: 17px; }
@@ -263,6 +273,16 @@
     <div class="rpfoot"><small>Goes to a private channel on our Discord with the app version. Nothing else about you is sent.</small><button type="submit" class="btn go" id="rpSend">Send report</button></div>
     <p class="rpstat" id="rpStat" role="status"></p>
   </form>
+</div>
+<div class="rpov" id="upov" hidden>
+  <div class="rpdlg updlg" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+    <div class="rph"><h3 id="upTitle">A new version is out</h3><button type="button" class="x" data-upclose aria-label="Close">×</button></div>
+    <p class="note" id="upSub"></p>
+    <div class="upn" id="upNotes"></div>
+    <div class="upfoot"><button type="button" class="link" id="upAll">See all changes on raidkits.com ›</button><span class="grow"></span>
+      <button type="button" class="btn" data-upclose>Later</button><button type="button" class="btn go" id="upGo">Update now</button></div>
+    <p class="note" id="upStat" role="status"></p>
+  </div>
 </div>
 <div class="panel">
   <header class="top"><img class="lg" src="icon.png" alt=""><div class="brand"><b>Raider Toolkit</b><small>Companion</small></div><span class="grow"></span>
