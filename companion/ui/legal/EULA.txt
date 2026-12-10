@@ -6,7 +6,7 @@ Last updated: 8 December 2026
 Please read this before installing. By installing or using Raider Toolkit Companion ("the app") you agree to these terms. If you don't agree, don't install or use it.
 
 1. WHO MAKES IT
-The app is a free hobby project made by Kuro, a private individual in Sweden ("I", "me"). Contact: Discord user kuro_1, or the Raider Toolkit Discord (https://discord.gg/NE3ughZTxn).
+The app is a free hobby project made by Kuro, a private individual in Sweden ("I", "me"). Contact: Discord user kuro_1, or the Raider Toolkit Discord (https://discord.gg/bSXrHsAAer).
 
 2. NOT OFFICIAL
 The app is an unofficial fan project. It is not made, endorsed, sponsored or approved by Embark Studios AB or anyone connected with ARC Raiders. ARC Raiders, its names, item names, artwork and trademarks belong to Embark Studios AB. They are used here only to describe the game the app is about.

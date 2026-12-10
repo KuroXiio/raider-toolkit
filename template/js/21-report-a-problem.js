@@ -3,7 +3,7 @@
   var rpLast = 0, rpFrom = null;
   function rpOpen(kind) {
     var h = (location.hash || "").replace("#", "").split("?")[0] || "home", ov = $("#rpov");
-    if (!ARC_PROXY) { window.open("https://discord.gg/NE3ughZTxn", "_blank", "noopener"); return; }
+    if (!ARC_PROXY) { window.open("https://discord.gg/bSXrHsAAer", "_blank", "noopener"); return; }
     var pick = kind === "map" ? "map" : RP_TOPICS.some(function (x) { return x[0] === h; }) ? h : h === "maps" ? "map" : "site";
     $("#rpTopic").innerHTML = RP_TOPICS.map(function (x) { var lab = x[0] === "map" && curMap && MAPS[curMap] ? t("Maps") + ": " + MAPS[curMap].name : t(x[1]); return '<option value="' + x[0] + '"' + (x[0] === pick ? " selected" : "") + ">" + esc(lab) + "</option>"; }).join("");
     $("#rpSub").textContent = kind === "map" ? t("Wrong pin, area, condition or timer? Tell us what you saw and where.") : t("Something wrong or missing? Tell us what and where, and we will look at it.");
@@ -39,7 +39,7 @@
       })
       .catch(function (er) {
         var net = !er || er.name === "TypeError" || /fetch|network|load failed/i.test(er.message || "");
-        if (net) st.innerHTML = esc(t("Couldn't reach the report service. Try again in a minute, or post it in our Discord.")) + ' <a href="https://discord.gg/NE3ughZTxn" target="_blank" rel="noopener">Discord</a>';
+        if (net) st.innerHTML = esc(t("Couldn't reach the report service. Try again in a minute, or post it in our Discord.")) + ' <a href="https://discord.gg/bSXrHsAAer" target="_blank" rel="noopener">Discord</a>';
         else st.textContent = er.message || t("The report could not be sent. Check your connection and try again.");
         st.className = "rpstat bad"; $("#rpSend").disabled = false;
       });

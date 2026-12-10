@@ -299,7 +299,7 @@
       '<p class="note">It is an ordinary window. It never reads, changes or connects to the game: no game files, memory, screen capture, injected code or simulated input. To show the overlay only while you play, it asks Windows for the title of the window in front, the same thing the taskbar shows. Everything else comes from raidkits.com and what you type in. Embark decides which programs are allowed with their game, so use it at your own risk.</p>';
     h += '<div class="h">Legal</div><div class="res">' + LEGAL.map(function (x) { return '<button type="button" data-doc="' + x[0] + '"><span>' + esc(x[1]) + '</span><span class="kind">' + esc(x[0]) + "</span></button>"; }).join("") + "</div>";
     var acc = RT.acceptedAt(); if (acc) h += '<p class="note">You accepted these on ' + esc(new Date(acc).toLocaleDateString()) + ". The same files are in the app's install folder, under legal.</p>";
-    h += '<p class="note"><button type="button" class="link" data-url="' + RT.SITE + '">raidkits.com</button> · <button type="button" class="link" data-url="https://discord.gg/NE3ughZTxn">Discord</button></p>';
+    h += '<p class="note"><button type="button" class="link" data-url="' + RT.SITE + '">raidkits.com</button> · <button type="button" class="link" data-url="https://discord.gg/bSXrHsAAer">Discord</button></p>';
     h += '<div class="h">Reset and uninstall</div>' + srow("Reset everything", "Clears your list, followed quests and keys, route, layout and settings on this PC.", '<button type="button" class="btn sm" data-act="reset">' + (state.resetAsk ? "Sure? Press again" : "Reset") + "</button>");
     h += '<p class="note">To remove the app: Windows Settings → Apps → Installed apps → Raider Toolkit Companion → Uninstall. Tick "Delete the application data" there to remove your saved data too.</p>';
     return h;
@@ -387,7 +387,7 @@
   function navHtml() { return TABS.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + "</button>"; }).join(""); }
   /* the bottom of the sidebar: whether the overlay is on, and the two keybinds worth remembering */
   function foot() {
-    var html = '<button type="button" data-act="report">Report a problem</button><button type="button" data-url="' + RT.SITE + '">raidkits.com</button><button type="button" data-url="https://discord.gg/NE3ughZTxn">Discord</button>' + (state.version ? '<span class="ver">v' + esc(state.version) + "</span>" : "");
+    var html = '<button type="button" data-act="report">Report a problem</button><button type="button" data-url="' + RT.SITE + '">raidkits.com</button><button type="button" data-url="https://discord.gg/bSXrHsAAer">Discord</button>' + (state.version ? '<span class="ver">v' + esc(state.version) + "</span>" : "");
     if ($("sfoot").__h !== html) { $("sfoot").__h = html; $("sfoot").innerHTML = html; }
   }
   /* ---------- a new version is out: ask on start ----------

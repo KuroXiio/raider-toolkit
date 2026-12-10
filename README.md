@@ -3,7 +3,7 @@
 Unofficial ARC Raiders fan tools: Workshop planner, weapon calculator, item finder, maps, keys and a shopping list.
 Not affiliated with Embark Studios.
 
-Made by Kuro. Come say hi: https://discord.gg/NE3ughZTxn
+Made by Kuro. Come say hi: https://discord.gg/bSXrHsAAer
 
 ## Maintaining this site
 
